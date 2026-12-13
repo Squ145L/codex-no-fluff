@@ -47,7 +47,7 @@ if (-not (Test-Path $codexHome)) {
 if (-not (Test-Path $config)) {
     throw "没找到 $config 。请先启动一次 Codex 生成配置文件。"
 }
-foreach ($f in @('claude-code-system.md', 'refresh-catalog.ps1')) {
+foreach ($f in @('claude-code-system.md', 'refresh-catalog.ps1', 'refresh.cmd')) {
     if (-not (Test-Path (Join-Path $sourceDir $f))) {
         throw "缺少文件：$f （请从仓库目录运行 install.cmd，不要单独拷贝脚本）"
     }
@@ -77,6 +77,7 @@ else {
 Write-Host "[2/4] 复制提示词到 $targetDir" -ForegroundColor Cyan
 Copy-WithBackup (Join-Path $sourceDir 'claude-code-system.md') $promptFile
 Copy-WithBackup (Join-Path $sourceDir 'refresh-catalog.ps1') $refreshScript
+Copy-WithBackup (Join-Path $sourceDir 'refresh.cmd') (Join-Path $targetDir 'refresh.cmd')
 
 Write-Host '[3/4] 写入 config.toml' -ForegroundColor Cyan
 $text = [IO.File]::ReadAllText($config)
@@ -112,4 +113,4 @@ Write-Host "  提示词   $promptFile"
 Write-Host "  模型目录 $catalogFile"
 Write-Host "  配置备份 $(Split-Path -Leaf $originalBackup)"
 Write-Host ''
-Write-Host '新开一个 Codex 会话即可生效。要撤销就双击 uninstall.cmd。'
+Write-Host '完全退出并重启 Codex 即可生效。要撤销就双击 uninstall.cmd。'

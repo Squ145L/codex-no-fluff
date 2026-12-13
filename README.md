@@ -4,11 +4,11 @@
 
 1. 克隆或下载本仓库
 2. **双击 `install.cmd`**
-3. 新开一个 Codex 会话
+3. 完全退出并重启 Codex
 
 删除：双击 `uninstall.cmd`。
 
-新增模型后 (如GPT6.2更新后) 需要点击一次 `refresh.cmd` 刷新模型列表
+新增模型后，双击 `refresh.cmd` 刷新模型列表，再完全退出并重启 Codex。
 
 > 需要先装好 Codex 并至少启动过一次，否则没有 `config.toml` 可供修改。
 
@@ -76,11 +76,31 @@ project_doc_fallback_filenames = ["CLAUDE.md"]
 ## 什么时候要刷新目录
 
 OpenAI 新增或更新模型后，`codex-catalog.json` 是旧的，新模型不会出现。
-双击 `refresh.cmd` 即可。它调用 `%USERPROFILE%\.codex\prompts\refresh-catalog.ps1`，刷新安装后的模型目录。
+双击 `refresh.cmd` 即可。它运行同目录的新版 `refresh-catalog.ps1 -UpdateInstalled`，
+刷新 `%USERPROFILE%\.codex\prompts\codex-catalog.json`。
 
-脚本会临时注释掉 `model_catalog_json`、重新 dump 默认目录、重新置空后写回，
-并在 `finally` 中恢复 `config.toml`。路径全部自动推导，`codex.exe` 从 PATH
-或 Codex 安装目录的最新版本子目录中查找。
+目录直接取自 [OpenAI Codex 官方仓库的 models.json](https://github.com/openai/codex/blob/main/codex-rs/models-manager/models.json)，
+不再调用本机 `codex debug models`，也不再临时修改 `config.toml`。
+下载后保留模型元数据，只置空 `base_instructions` 并设置模板占位，让自定义提示词接管。
+网络失败、JSON 无效、模型列表为空或模型 ID 重复时会报错，保留已有目录。
+
+### 已安装旧版的用户
+
+1. 拉取或重新下载本仓库最新版。
+2. 双击**新版仓库里的** `refresh.cmd`。
+3. 脚本会检测已安装的 `refresh-catalog.ps1` 和 `refresh.cmd`，内容不同时先生成
+   `.bak-时间戳` 备份，再覆盖刷新工具；不会覆盖你修改过的 `claude-code-system.md` 或 `config.toml`。
+4. 后续可以直接双击 `%USERPROFILE%\.codex\prompts\refresh.cmd` 刷新目录。
+
+旧脚本不会自动获得新逻辑，因此这次需要先下载一次新版；刷新工具不会自行从远程下载并执行脚本。
+直接运行 `refresh-catalog.ps1`（不带参数）仍然只生成脚本所在目录的 JSON，适用于手动安装。
+
+模型目录更新不会升级 Codex 本身，也不会改变账号权限。新模型仍需兼容的客户端：例如官方目录中
+`gpt-6.3-astra` 的最低客户端版本是 `0.177.0`，`0.177.3` 起内置该模型。
+如果更新目录后仍不可选，请同时更新 Codex 桌面端，并检查桌面端自带运行时的版本。
+
+开发验证：`powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\refresh-catalog.Tests.ps1`。
+加 `-Online` 会额外测试真实下载、Codex 解析、安装、CMD 入口和回滚；所有写入均在临时测试目录中。
 
 ## 验证方法
 
